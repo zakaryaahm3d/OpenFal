@@ -29,4 +29,4 @@ Next cycle: take the top unblocked item in NEXT_TASKS.md.
 - 2026-12-30: round 1 (001-004), then 005, 006, 007, 008; final report written; 009-010, 011, 012; tracker created.
 
 ## Resuming
-A scheduled task named "OpenFal contribution cycle" starts a fresh session twice a day. Turn it off in the app's scheduled tasks to stop. It also stops itself after three runs in a row find nothing worth building.
+No scheduled task exists for this repository: creating one was blocked by the permission check and needs the owner's approval. To resume by hand, start a session, add this fork with push access, check out this branch and say "continue from AUTONOMOUS_PROGRESS.md".
