@@ -1,0 +1,29 @@
+# Autonomous progress
+
+This branch holds only these tracking files. It shares no history with `main`, so it cannot be opened as a pull request. Do not merge it.
+
+## Current status
+12 contributions on 9 branches, all pushed to the fork. Upstream `main` at `6867c0a` when last checked.
+With all nine branches merged locally: runner 272 passed, 1 skipped; job server 40 passed, 1 skipped; unit 170 passed; browser 285 of 285; build passed.
+
+## Last completed
+012 (split characters in program output) and the combined test run.
+
+## Current task
+Next cycle: take the top unblocked item in NEXT_TASKS.md.
+
+## Blockers
+- Upstream issue and discussion text cannot be read from this environment.
+- Pull requests appear upstream for pushed branches within minutes (#39-#41, #43-#47). The assistant did not open them.
+
+## Rules for every run
+- Push only to `zakaryaahm3d/OpenFal`. Never to `imagine-art/OpenFal`. Never open or merge pull requests, delete branches or rewrite history.
+- Check `gh api user` returns `zakaryaahm3d` before pushing. Author and committer: `zakaryaahm3d <zakaryaahmadpro@gmail.com>`, set in the repo config with `commit.gpgsign false` (the environment's signing key is not the user's). No AI attribution lines.
+- One branch per independent contribution, from upstream `main`. Pushing to a branch that has an open pull request changes that pull request, so do it only to fix that contribution.
+- Before building, check the registry and fetch `+refs/pull/*/head` from upstream to avoid duplicating open work.
+- Reproduce a bug, or show the gap, before changing code. Tests should fail on the old code.
+- Checks: `node --test tests/*.unit.mjs`, `npm test --prefix runtime`, `npm run check` in `apps/job-server`, `npm run build`, `CI=1 npx playwright test` (about 12 minutes). The repo has no lint or format tool.
+- Update these four places after each contribution, appending to history.
+
+## Execution history
+- 2026-12-30: round 1 (001-004), then 005, 006, 007, 008; final report written; 009-010, 011, 012; tracker created.
