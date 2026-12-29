@@ -1,4 +1,6 @@
 import { createHmac, randomUUID } from 'node:crypto';
+import { mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import type { Job, Module } from '../../src/types.ts';
 
 /** The value of the OpenFal-Signature header for a request body. */
@@ -6,16 +8,36 @@ export function sign(secret: string, timestamp: string, body: string): string {
   return `sha256=${createHmac('sha256', secret).update(`${timestamp}.${body}`).digest('hex')}`;
 }
 
+/** A message that has not been accepted or given up on yet. */
+interface Delivery {
+  id: string;
+  job: string;
+  body: string;
+}
+
+function readPending(dir: string): Delivery[] {
+  const pending: Delivery[] = [];
+  for (const name of readdirSync(dir)) {
+    if (!name.endsWith('.json')) continue;
+    try {
+      const delivery = JSON.parse(readFileSync(join(dir, name), 'utf8')) as Delivery;
+      if (!delivery.id || !delivery.job || !delivery.body) throw new Error('not a delivery record');
+      pending.push(delivery);
+    } catch (error) {
+      console.warn(`webhooks: skipping unreadable delivery ${name}: ${(error as Error).message}`);
+    }
+  }
+  return pending;
+}
+
 /** Tell your app when a job ends, so it does not have to poll. */
 export function webhooks(retryDelaysMs = [1000, 5000, 30_000]): Module {
   const closing = new AbortController();
 
-  async function deliver(url: string, secret: string | undefined, job: Job): Promise<void> {
-    // Inputs are left out: they can hold whole uploaded files.
-    const { id, model, status, output, error, requestKey, createdAt, finishedAt } = job;
-    const body = JSON.stringify({ id, model, status, output, error, requestKey, createdAt, finishedAt });
-    const delivery = randomUUID();
+  let resume = () => {};
 
+  /** Resolves true when the message is finished with: accepted or given up on. */
+  async function deliver(url: string, secret: string | undefined, { id: delivery, job: id, body }: Delivery): Promise<boolean> {
     for (let attempt = 0; ; attempt += 1) {
       const timestamp = String(Math.floor(Date.now() / 1000));
       let problem: string;
@@ -33,22 +55,22 @@ export function webhooks(retryDelaysMs = [1000, 5000, 30_000]): Module {
           signal: AbortSignal.any([closing.signal, AbortSignal.timeout(10_000)]),
         });
         await response.body?.cancel();
-        if (response.ok) return;
+        if (response.ok) return true;
         problem = `status ${response.status}`;
       } catch (failure) {
         problem = (failure as Error).message;
       }
-      if (closing.signal.aborted) return;
+      if (closing.signal.aborted) return false;
       const delay = retryDelaysMs[attempt];
       if (delay === undefined) {
         console.warn(`webhooks: gave up on job ${id} after ${attempt + 1} attempts (${problem})`);
-        return;
+        return true;
       }
       await new Promise<void>((done) => {
         const timer = setTimeout(done, delay);
         closing.signal.addEventListener('abort', () => (clearTimeout(timer), done()), { once: true });
       });
-      if (closing.signal.aborted) return;
+      if (closing.signal.aborted) return false;
     }
   }
 
@@ -59,10 +81,32 @@ export function webhooks(retryDelaysMs = [1000, 5000, 30_000]): Module {
       if (!url) return;
       if (!/^https?:$/.test(URL.parse(url)?.protocol ?? '')) throw new Error('OPENFAL_WEBHOOK_URL must be an http or https URL');
       const secret = app.env.OPENFAL_WEBHOOK_SECRET;
-      app.jobs.onChange((job) => {
-        if (job.status === 'succeeded' || job.status === 'failed' || job.status === 'cancelled') void deliver(url, secret, job);
+      const dir = join(app.dataDir, 'webhooks');
+      mkdirSync(dir, { recursive: true, mode: 0o700 });
+      const path = (delivery: Delivery) => join(dir, `${delivery.id}.json`);
+      const send = async (delivery: Delivery) => {
+        try {
+          if (await deliver(url, secret, delivery)) rmSync(path(delivery), { force: true });
+        } catch (error) {
+          console.error('webhooks:', error);
+        }
+      };
+      // Read before any module's start() can finish a job, so nothing is sent twice.
+      const pending = readPending(dir);
+      resume = () => pending.forEach((delivery) => void send(delivery));
+      app.jobs.onChange((job: Job) => {
+        if (job.status !== 'succeeded' && job.status !== 'failed' && job.status !== 'cancelled') return;
+        // Inputs are left out: they can hold whole uploaded files.
+        const { id, model, status, output, error, requestKey, createdAt, finishedAt } = job;
+        const body = JSON.stringify({ id, model, status, output, error, requestKey, createdAt, finishedAt });
+        const delivery = { id: randomUUID(), job: id, body };
+        // Saved before the first attempt, so a crash cannot lose it.
+        writeFileSync(`${path(delivery)}.tmp`, JSON.stringify(delivery), { mode: 0o600 });
+        renameSync(`${path(delivery)}.tmp`, path(delivery));
+        void send(delivery);
       });
     },
+    start: () => resume(),
     close: () => closing.abort(),
   };
 }

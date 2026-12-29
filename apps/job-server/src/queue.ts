@@ -89,6 +89,14 @@ export class JobQueue {
     }
   }
 
+  /** Give up on a restored job that was running when the server stopped. */
+  fail(id: string, reason: string): void {
+    const job = this.#jobs.get(id);
+    if (!job || job.status !== 'running' || this.#running.has(id)) return;
+    job.error = reason;
+    this.#finish(job, 'failed');
+  }
+
   cancel(id: string): Job {
     const job = this.#jobs.get(id);
     if (!job) throw new HttpError(404, 'Job not found');

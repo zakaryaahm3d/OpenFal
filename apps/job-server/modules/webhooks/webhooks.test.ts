@@ -1,11 +1,16 @@
 import assert from 'node:assert/strict';
+import { mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import type { IncomingHttpHeaders } from 'node:http';
 import type { AddressInfo } from 'node:net';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { test } from 'node:test';
 import type { TestContext } from 'node:test';
-import { runModel, testApp } from '../../test/helpers.ts';
+import { startApp } from '../../src/app.ts';
+import { finished, runModel, testApp } from '../../test/helpers.ts';
 import type { Module } from '../../src/types.ts';
+import history from '../history/index.ts';
 import { sign, webhooks } from './index.ts';
 
 const fake: Module = {
@@ -63,4 +68,80 @@ test('reports failures and stops after the last retry', async (t) => {
 
 test('rejects a URL that is not http', async (t) => {
   await assert.rejects(testApp(t, { modules: [webhooks()], env: { OPENFAL_WEBHOOK_URL: 'file:///tmp/x' } }), /http or https/);
+});
+
+/** Starts servers one after another on the same data folder, as restarts do. */
+function server(t: TestContext) {
+  const dataDir = mkdtempSync(join(tmpdir(), 'openfal-hooks-'));
+  t.after(() => rmSync(dataDir, { recursive: true, force: true }));
+  const pending = () => readdirSync(join(dataDir, 'webhooks'));
+  const start = async (url: string, modules: Module[]) => {
+    const app = await startApp({ modules, dataDir, env: { OPENFAL_WEBHOOK_URL: url }, port: 0 });
+    // Also closes it when an assertion fails, so the test run cannot hang.
+    t.after(() => (app.server.listening ? app.close() : undefined));
+    return app;
+  };
+  return { dataDir, pending, start };
+}
+
+const settled = async (check: () => boolean) => {
+  for (let i = 0; i < 500 && !check(); i += 1) await new Promise((done) => setTimeout(done, 10));
+  assert.ok(check());
+};
+
+test('sends an unaccepted message again after a restart, then forgets it', async (t) => {
+  const { url, calls, until } = await receiver(t, [503]);
+  const { pending, start } = server(t);
+  const first = await start(url, [fake, webhooks([60_000])]);
+  await runModel(first, 'ok', {});
+  await until(1);
+  await first.close();
+  assert.equal(pending().length, 1);
+
+  const second = await start(url, [fake, webhooks([60_000])]);
+  await until(2);
+  assert.equal(calls[1]!.headers['openfal-delivery'], calls[0]!.headers['openfal-delivery']);
+  assert.equal(calls[1]!.body, calls[0]!.body);
+  await settled(() => pending().length === 0);
+});
+
+test('reports a job interrupted by a restart, once', async (t) => {
+  const { url, calls, until } = await receiver(t);
+  const { pending, start } = server(t);
+  const slow: Module = {
+    id: 'slow',
+    models: [{ id: 'slow', title: 'Slow', inputs: {}, run: (_input, ctx) => new Promise((_done, fail) => ctx.signal.addEventListener('abort', () => fail(new Error('stopped')))) }],
+  };
+  const first = await start(url, [slow, history, webhooks()]);
+  const { job } = first.jobs.submit('slow', {});
+  await settled(() => first.jobs.get(job.id)!.status === 'running');
+  await first.close();
+  assert.equal(calls.length, 0);
+
+  const second = await start(url, [slow, history, webhooks()]);
+  await until(1);
+  assert.equal(JSON.parse(calls[0]!.body).status, 'failed');
+  assert.match(JSON.parse(calls[0]!.body).error, /server stopped/);
+  assert.equal((await finished(second, job.id)).status, 'failed');
+  await settled(() => pending().length === 0);
+  await second.close();
+
+  await start(url, [slow, history, webhooks()]);
+  await new Promise((done) => setTimeout(done, 100));
+  assert.equal(calls.length, 1);
+});
+
+test('drops a message after the last retry and skips a damaged one', async (t) => {
+  const { url, until } = await receiver(t, [500, 500]);
+  const { dataDir, pending, start } = server(t);
+  const first = await start(url, [fake, webhooks([5])]);
+  await runModel(first, 'ok', {});
+  await until(2);
+  await settled(() => pending().length === 0);
+  await first.close();
+
+  writeFileSync(join(dataDir, 'webhooks', 'broken.json'), '{');
+  const second = await start(url, [fake, webhooks([5])]);
+  await runModel(second, 'ok', {});
+  await until(3);
 });

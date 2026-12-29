@@ -36,14 +36,9 @@ const history: Module = {
       }
     }
     for (const job of saved.sort((a, b) => a.createdAt.localeCompare(b.createdAt))) {
-      if (job.status === 'running') {
-        job.status = 'failed';
-        job.error = INTERRUPTED;
-        job.finishedAt = new Date().toISOString();
-        const target = join(dir, `${job.id}.json`);
-        writeFileSync(target, JSON.stringify(job), { mode: 0o600 });
-      }
       app.jobs.restore(job);
+      // Reported as a normal status change, so it is saved and webhooks hear of it.
+      if (job.status === 'running') app.jobs.fail(job.id, INTERRUPTED);
     }
     if (saved.length) console.log(`Loaded ${saved.length} saved job(s)`);
   },
