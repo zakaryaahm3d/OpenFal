@@ -18,6 +18,7 @@ Check this before proposing anything. Searched the upstream code, docs, branches
 | C010 | Wait through a failed ComfyUI status request | 2026-12-30 | High | Implemented (`88c6fb6`, #45) | [report](CONTRIBUTION_REPORTS/010.md) |
 | C011 | Runner job retention | 2026-12-30 | High | Implemented (`f7a6324`, #46) | [report](CONTRIBUTION_REPORTS/011.md) |
 | C012 | Keep split characters intact in program output | 2026-12-30 | High | Implemented (`6cd60f4`, #47) | [report](CONTRIBUTION_REPORTS/012.md) |
+| C013 | Deleting a job drops its unsent webhooks | 2026-12-30 | High | Implemented (`7d6c067`) | [report](CONTRIBUTION_REPORTS/013.md) |
 
 ## Rejected
 
@@ -27,6 +28,7 @@ Check this before proposing anything. Searched the upstream code, docs, branches
 | R02 | Asset library backup and restore | 2026-12-30 | Open upstream pull request #38 |
 | R03 | Trash for deleted pictures, bulk tags, audio captions, checkpoint guard | 2026-12-30 | Open upstream pull requests #37, #34, #33, #29 |
 | R04 | Read-only workflow run preview | 2026-12-30 | Open upstream pull request #42 |
+| R05 | Studio accessibility fixes | 2026-12-30 | axe-core WCAG A/AA scan of 30 routes (empty state, no runner): only small contrast and link-style findings and one ARIA attribute. Low impact |
 
 ## Pending
 

@@ -3,11 +3,11 @@
 This branch holds only these tracking files. It shares no history with `main`, so it cannot be opened as a pull request. Do not merge it.
 
 ## Current status
-12 contributions on 9 branches, all pushed to the fork. Upstream `main` at `6867c0a` when last checked.
+13 contributions on 10 branches, all pushed to the fork. Upstream `main` at `6867c0a` when last checked.
 With all nine branches merged locally: runner 272 passed, 1 skipped; job server 40 passed, 1 skipped; unit 170 passed; browser 285 of 285; build passed.
 
 ## Last completed
-012 (split characters in program output) and the combined test run.
+013 (deleted jobs drop unsent webhooks). The combined run above predates it.
 
 ## Current task
 Next cycle: take the top unblocked item in NEXT_TASKS.md.
@@ -27,6 +27,7 @@ Next cycle: take the top unblocked item in NEXT_TASKS.md.
 
 ## Execution history
 - 2026-12-30: round 1 (001-004), then 005, 006, 007, 008; final report written; 009-010, 011, 012; tracker created.
+- 2026-12-30: accessibility scan (rejected, R05), 013.
 
 ## Resuming
 No scheduled task exists for this repository: creating one was blocked by the permission check and needs the owner's approval. To resume by hand, start a session, add this fork with push access, check out this branch and say "continue from AUTONOMOUS_PROGRESS.md".
