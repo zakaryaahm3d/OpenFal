@@ -145,3 +145,24 @@ test('drops a message after the last retry and skips a damaged one', async (t) =
   await runModel(second, 'ok', {});
   await until(3);
 });
+
+test('deleting a job drops its unsent message', async (t) => {
+  const { url, calls, until } = await receiver(t, [503, 503]);
+  const { pending, start } = server(t);
+  const first = await start(url, [fake, history, webhooks([30])]);
+  const job = await runModel(first, 'ok', {});
+  await until(1);
+  first.jobs.remove(job.id);
+  assert.equal(pending().length, 0);
+  await new Promise((done) => setTimeout(done, 80));
+  assert.equal(calls.length, 1, 'no retry after the job was deleted');
+
+  // The same when the message is left over from a run with the webhook on.
+  const other = await runModel(first, 'ok', {});
+  await until(2);
+  await first.close();
+  assert.equal(pending().length, 1);
+  const off = await start('', [fake, history, webhooks()]);
+  off.jobs.remove(other.id);
+  assert.equal(pending().length, 0);
+});
