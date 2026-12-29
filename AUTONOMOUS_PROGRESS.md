@@ -18,7 +18,7 @@ Next cycle: take the top unblocked item in NEXT_TASKS.md.
 
 ## Rules for every run
 - Push only to `zakaryaahm3d/OpenFal`. Never to `imagine-art/OpenFal`. Never open or merge pull requests, delete branches or rewrite history.
-- Check `gh api user` returns `zakaryaahm3d` before pushing. Author and committer: `zakaryaahm3d <zakaryaahmadpro@gmail.com>`, set in the repo config with `commit.gpgsign false` (the environment's signing key is not the user's). No AI attribution lines.
+- Check `gh api user` returns `zakaryaahm3d` before pushing. Author and committer: `zakaryaahm3d` with the account's verified email (see the author of earlier commits), set in the repo config with `commit.gpgsign false` (the environment's signing key is not the user's). No AI attribution lines.
 - One branch per independent contribution, from upstream `main`. Pushing to a branch that has an open pull request changes that pull request, so do it only to fix that contribution.
 - Before building, check the registry and fetch `+refs/pull/*/head` from upstream to avoid duplicating open work.
 - Reproduce a bug, or show the gap, before changing code. Tests should fail on the old code.
@@ -27,3 +27,6 @@ Next cycle: take the top unblocked item in NEXT_TASKS.md.
 
 ## Execution history
 - 2026-12-30: round 1 (001-004), then 005, 006, 007, 008; final report written; 009-010, 011, 012; tracker created.
+
+## Resuming
+A scheduled task named "OpenFal contribution cycle" starts a fresh session twice a day. Turn it off in the app's scheduled tasks to stop. It also stops itself after three runs in a row find nothing worth building.
