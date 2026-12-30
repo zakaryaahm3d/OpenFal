@@ -19,6 +19,7 @@ Check this before proposing anything. Searched the upstream code, docs, branches
 | C011 | Runner job retention | 2026-12-30 | High | Implemented (`f7a6324`, #46) | [report](CONTRIBUTION_REPORTS/011.md) |
 | C012 | Keep split characters intact in program output | 2026-12-30 | High | Implemented (`6cd60f4`, #47) | [report](CONTRIBUTION_REPORTS/012.md) |
 | C013 | Deleting a job drops its unsent webhooks | 2026-12-30 | High | Implemented (`7d6c067`) | [report](CONTRIBUTION_REPORTS/013.md) |
+| C014 | Retry a failed result download from another machine | 2026-12-30 | High | Implemented (`a6a12de`) | [report](CONTRIBUTION_REPORTS/014.md) |
 
 ## Rejected
 

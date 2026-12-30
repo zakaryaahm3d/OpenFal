@@ -3,7 +3,7 @@
 This branch holds only these tracking files. It shares no history with `main`, so it cannot be opened as a pull request. Do not merge it.
 
 ## Current status
-13 contributions on 10 branches, all pushed to the fork. Upstream `main` at `6867c0a` when last checked.
+14 contributions on 11 branches, all pushed to the fork. Upstream `main` at `6867c0a` when last checked.
 With all nine branches merged locally: runner 272 passed, 1 skipped; job server 40 passed, 1 skipped; unit 170 passed; browser 285 of 285; build passed.
 
 ## Last completed
@@ -13,11 +13,12 @@ With all nine branches merged locally: runner 272 passed, 1 skipped; job server 
 Next cycle: take the top unblocked item in NEXT_TASKS.md.
 
 ## Blockers
+- Opening pull requests (authorised by the owner on 2026-12-30) is waiting for a GitHub sign-in in the built-in browser. Not yet opened: `fix/remote-result-download`, and `fix/forget-webhooks-of-deleted-jobs` (open as a draft, it includes #39 and #40).
 - Upstream issue and discussion text cannot be read from this environment.
 - Pull requests appear upstream for pushed branches within minutes (#39-#41, #43-#47). The assistant did not open them.
 
 ## Rules for every run
-- Push only to `zakaryaahm3d/OpenFal`. Never to `imagine-art/OpenFal`. Never open or merge pull requests, delete branches or rewrite history.
+- Push only to `zakaryaahm3d/OpenFal`. Never to `imagine-art/OpenFal`. Pull requests may be opened (owner, 2026-12-30). Never merge them, never delete branches or rewrite history.
 - Check `gh api user` returns `zakaryaahm3d` before pushing. Author and committer: `zakaryaahm3d` with the account's verified email (see the author of earlier commits), set in the repo config with `commit.gpgsign false` (the environment's signing key is not the user's). No AI attribution lines.
 - One branch per independent contribution, from upstream `main`. Pushing to a branch that has an open pull request changes that pull request, so do it only to fix that contribution.
 - Before building, check the registry and fetch `+refs/pull/*/head` from upstream to avoid duplicating open work.
